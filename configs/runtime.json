@@ -1,0 +1,68 @@
+{
+  "service": "cranecharge",
+  "title": "港口电动龙门吊补能推荐",
+  "actor": "集装箱堆场能源调度员",
+  "mode": "feature_bridge",
+  "http": {
+    "host": "0.0.0.0",
+    "port": 18249,
+    "endpoint": "/api/v1/chargers"
+  },
+  "storage": {
+    "engine": "sqlite3-wal",
+    "env_var": "CRANECHARGE_DB_PATH",
+    "default_path": "data/cranecharge_ledger.sqlite3"
+  },
+  "domain_schema": {
+    "zone_field": "yard_block",
+    "metric_name": "power_kw",
+    "metric_unit": "kW",
+    "alt_unit": "kWh_15m",
+    "alt_scale": 4.0,
+    "result_field": "charger_options"
+  },
+  "modules": [
+    {
+      "id": "M1",
+      "package": "yard_query",
+      "title": "堆场箱区指令解析",
+      "entry": "lexicon"
+    },
+    {
+      "id": "M2",
+      "package": "charger_directory",
+      "title": "桩位目录增量与回滚",
+      "entry": "stage/publish/restore"
+    },
+    {
+      "id": "M3",
+      "package": "grid_load_guard",
+      "title": "变电负荷与故障锁桩",
+      "entry": "restrictions"
+    },
+    {
+      "id": "M4",
+      "package": "bay_recall",
+      "title": "箱区距离与接口召回",
+      "entry": "chargers"
+    },
+    {
+      "id": "M5",
+      "package": "meter_schema_bridge",
+      "title": "电表特征双版兼容",
+      "entry": "telemetry"
+    },
+    {
+      "id": "M6",
+      "package": "charge_ranker",
+      "title": "错峰补能桩位排序",
+      "entry": "chargers"
+    },
+    {
+      "id": "M7",
+      "package": "shift_receipt",
+      "title": "换班补能回执核验",
+      "entry": "receipt/feedback"
+    }
+  ]
+}

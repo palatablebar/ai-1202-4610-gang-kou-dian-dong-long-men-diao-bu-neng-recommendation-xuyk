@@ -1,0 +1,175 @@
+{
+  "service": "cranecharge",
+  "domain_label": "港口集装箱堆场补能",
+  "seeded_at": "2026-12-01T00:00:00Z",
+  "lexicon": [
+    {
+      "rule_id": "P-01",
+      "source": "轮胎吊快充位",
+      "canonical": "电动RTG龙门吊直流快充桩",
+      "priority": 24,
+      "equiv_group": "crane-rtg",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "P-02",
+      "source": "轮胎吊快充位",
+      "canonical": "岸电辅助低功率插座",
+      "priority": 4,
+      "equiv_group": "crane-aux",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "P-03",
+      "source": "谷电换班桩",
+      "canonical": "谷段错峰双枪补能位",
+      "priority": 19,
+      "equiv_group": "crane-valley",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "item_id": "CRN-1001",
+      "title": "B2箱区 电动RTG龙门吊直流快充桩 1号位",
+      "zone": "B2箱区",
+      "code": "RTG-B2-01",
+      "tags": [
+        "电动RTG龙门吊直流快充桩",
+        "谷段",
+        "双枪",
+        "换班"
+      ],
+      "base_metric": 240.0,
+      "base_score": 0.92,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "CRN-1002",
+      "title": "B2箱区 电动RTG龙门吊直流快充桩 2号位",
+      "zone": "B2箱区",
+      "code": "RTG-B2-02",
+      "tags": [
+        "电动RTG龙门吊直流快充桩",
+        "谷段",
+        "换班",
+        "直流"
+      ],
+      "base_metric": 280.0,
+      "base_score": 0.89,
+      "exposure_pos": 2,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "CRN-1003",
+      "title": "C1箱区 谷段错峰双枪补能位 4号位",
+      "zone": "C1箱区",
+      "code": "VLY-C1-04",
+      "tags": [
+        "谷段错峰双枪补能位",
+        "双枪",
+        "换班",
+        "直流"
+      ],
+      "base_metric": 220.0,
+      "base_score": 0.85,
+      "exposure_pos": 3,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "CRN-1004",
+      "title": "B2箱区 电动RTG龙门吊直流快充桩 断路器锁桩",
+      "zone": "B2箱区",
+      "code": "RTG-LOCK",
+      "tags": [
+        "电动RTG龙门吊直流快充桩",
+        "换班"
+      ],
+      "base_metric": 300.0,
+      "base_score": 0.96,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "CRN-1005",
+      "title": "A3箱区 电动RTG龙门吊直流快充桩 备用位",
+      "zone": "A3箱区",
+      "code": "RTG-A3-09",
+      "tags": [
+        "电动RTG龙门吊直流快充桩",
+        "备用",
+        "换班"
+      ],
+      "base_metric": 180.0,
+      "base_score": 0.81,
+      "exposure_pos": 4,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    }
+  ],
+  "restrictions": [
+    {
+      "item_id": "CRN-1004",
+      "reason": "SUBSTATION_BREAKER_TRIPPED",
+      "win_start": "2026-01-01T00:00:00Z",
+      "win_end": "2027-01-01T00:00:00Z",
+      "suspended": true
+    }
+  ],
+  "telemetry": [
+    {
+      "item_id": "CRN-1001",
+      "value": 248.0,
+      "unit": "kW",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-01T05:00:00Z",
+      "ingested_at": "2026-12-01T05:04:00Z"
+    },
+    {
+      "item_id": "CRN-1002",
+      "value": 72.5,
+      "unit": "kWh_15m",
+      "schema_ver": "v1",
+      "sampled_at": "2026-12-01T06:00:00Z",
+      "ingested_at": "2026-12-01T06:02:00Z"
+    },
+    {
+      "item_id": "CRN-1001",
+      "value": 50.0,
+      "unit": "kW",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-02T19:00:00Z",
+      "ingested_at": "2026-12-02T19:03:00Z"
+    }
+  ],
+  "queries": {
+    "normal": {
+      "text": "轮胎吊快充位 换班",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": "B2箱区"
+    },
+    "dirty": {
+      "text": "轮胎吊快充位́ Ｂ２",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    },
+    "zero": {
+      "text": "空港加油车航空煤油栓",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    }
+  }
+}

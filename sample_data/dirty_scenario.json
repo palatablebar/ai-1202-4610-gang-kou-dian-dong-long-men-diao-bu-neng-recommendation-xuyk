@@ -1,0 +1,69 @@
+{
+  "service": "cranecharge",
+  "dirty_batch_id": "crn-dirty-batch-01",
+  "valid_batch_id": "crn-valid-batch-01",
+  "normal_query": {
+    "text": "轮胎吊快充位 换班",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": "B2箱区"
+  },
+  "dirty_query": {
+    "text": "轮胎吊快充位́ Ｂ２",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "zero_query": {
+    "text": "空港加油车航空煤油栓",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "stage_valid_rows": [
+    {
+      "item_id": "CRN-1006",
+      "title": "B2箱区 电动RTG龙门吊直流快充桩 3号液冷位",
+      "zone": "B2箱区",
+      "code": "RTG-B2-03L",
+      "tags": [
+        "电动RTG龙门吊直流快充桩",
+        "液冷",
+        "换班",
+        "谷段"
+      ],
+      "base_metric": 310.0,
+      "base_score": 0.91,
+      "exposure_pos": 2,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    }
+  ],
+  "stage_rows": [
+    {
+      "item_id": "CRN-1006",
+      "title": "B2箱区 电动RTG龙门吊直流快充桩 3号液冷位",
+      "zone": "B2箱区",
+      "code": "RTG-B2-03L",
+      "tags": [
+        "电动RTG龙门吊直流快充桩",
+        "液冷",
+        "换班",
+        "谷段"
+      ],
+      "base_metric": 310.0,
+      "base_score": 0.91,
+      "exposure_pos": 2,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "",
+      "title": "负功率坏桩位",
+      "zone": "B2箱区",
+      "code": "",
+      "tags": [],
+      "base_metric": -30.0,
+      "base_score": 0.3
+    }
+  ]
+}
