@@ -87,7 +87,7 @@ class TestChargeBayEndToEnd(unittest.TestCase):
         self.assertEqual(st_res, 200)
         self.assertEqual(rest["generation"], 3)
 
-    def test_http_stale_receipt_returns_409_and_reload_persists(self) -> None:
+    def test_http_lexicon_drift_revalidation_and_stale_409(self) -> None:
         st, qr = self._http("POST", "/api/v1/chargers", {'text': '轮胎吊快充位 换班', 'at': '2026-12-02T10:00:00Z', 'zone': 'B2箱区'})
         self.assertEqual(st, 200)
         rid = qr["receipt"]["receipt_id"]
@@ -96,6 +96,7 @@ class TestChargeBayEndToEnd(unittest.TestCase):
         self.assertEqual(st_v1, 200)
         self.assertTrue(v1["valid"])
 
+        # 无关词典词条：可派桩位集合不变，旧回执经重估后仍然有效。
         self._http(
             "POST",
             "/api/v1/lexicon",
@@ -108,7 +109,43 @@ class TestChargeBayEndToEnd(unittest.TestCase):
                 "at": "2026-12-02T11:10:00Z",
             },
         )
-        st_fb, fb = self._http("POST", f"/api/v1/receipts/{rid}/feedback", {"note": "stale", "at": "2026-12-02T11:11:00Z"})
+        st_v2, v2 = self._http("GET", f"/api/v1/receipts/{rid}")
+        self.assertEqual(st_v2, 200)
+        self.assertTrue(v2["valid"])
+        self.assertTrue(v2["lexicon_revalidated"])
+        st_fb_ok, fb_ok = self._http("POST", f"/api/v1/receipts/{rid}/feedback", {"note": "still-valid", "at": "2026-12-02T11:11:00Z"})
+        self.assertEqual(st_fb_ok, 200)
+        self.assertTrue(fb_ok["accepted"])
+
+        # 让“换班”变成多解简称且某解释下无桩可用：可派集合改变，旧回执失效并拦截反馈。
+        self._http(
+            "POST",
+            "/api/v1/lexicon",
+            {
+                "rule_id": "L-E2E-02",
+                "source": "换班",
+                "canonical": "空港加油车航空煤油栓",
+                "priority": 30,
+                "equiv_group": "e2e-grp",
+                "at": "2026-12-02T11:12:00Z",
+            },
+        )
+        self._http(
+            "POST",
+            "/api/v1/lexicon",
+            {
+                "rule_id": "L-E2E-03",
+                "source": "换班",
+                "canonical": "岸电辅助低功率插座",
+                "priority": 20,
+                "equiv_group": "e2e-grp",
+                "at": "2026-12-02T11:13:00Z",
+            },
+        )
+        st_v3, v3 = self._http("GET", f"/api/v1/receipts/{rid}")
+        self.assertEqual(st_v3, 409)
+        self.assertEqual(v3["reason_code"], "CRN_STALE_LEXICON_DRIFT")
+        st_fb, fb = self._http("POST", f"/api/v1/receipts/{rid}/feedback", {"note": "stale", "at": "2026-12-02T11:14:00Z"})
         self.assertEqual(st_fb, 409)
         self.assertFalse(fb["check"]["valid"])
 

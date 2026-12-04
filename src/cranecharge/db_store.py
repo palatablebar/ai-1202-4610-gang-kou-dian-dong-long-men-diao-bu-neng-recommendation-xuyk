@@ -105,7 +105,8 @@ def _build_crn_schema_statements() -> Tuple[str, ...]:
             crn_editions_json TEXT NOT NULL,
             crn_edition_digest TEXT NOT NULL,
             crn_result_ids_json TEXT NOT NULL,
-            crn_feedback_cnt INTEGER NOT NULL DEFAULT 0
+            crn_feedback_cnt INTEGER NOT NULL DEFAULT 0,
+            crn_conditions_json TEXT NOT NULL DEFAULT '{}'
         )
         """,
         """
@@ -145,11 +146,23 @@ class YardPowerLedger:
         with self._crn_conn:
             for ddl_sql in _build_crn_schema_statements():
                 self._crn_conn.execute(ddl_sql)
+            self._crn_migrate_receipt_conditions()
             for slot_name in CRN_EDITION_SLOTS:
                 self._crn_conn.execute(
                     "INSERT OR IGNORE INTO crn_edition_ledger (crn_domain_slot, crn_generation, crn_updated_at) VALUES (?, ?, ?)",
                     (slot_name, 1, init_at),
                 )
+
+    def _crn_migrate_receipt_conditions(self) -> None:
+        """旧库补列：回执签发时的查询条件（分区/条数/历史指令），用于词典漂移后的重估核验。"""
+        crn_cols = {
+            str(row[1])
+            for row in self._crn_conn.execute("PRAGMA table_info(crn_issued_receipts)").fetchall()
+        }
+        if "crn_conditions_json" not in crn_cols:
+            self._crn_conn.execute(
+                "ALTER TABLE crn_issued_receipts ADD COLUMN crn_conditions_json TEXT NOT NULL DEFAULT '{}'"
+            )
 
     def fetch_crn_counts(self) -> Dict[str, int]:
         """返回关键表当前记录数，用于健康检查与运维巡检。"""

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from cranecharge.db_store import YardPowerLedger
+from cranecharge.yard_query.bay_terms import crn_parse_directive
 from cranecharge.yard_query.service import ChargeBayLexiconService
 from cranecharge.charger_directory.service import ChargeBayCatalogConflictError, ChargeBayCatalogService
 from cranecharge.grid_load_guard.service import ChargeBayRestrictionService
@@ -89,6 +90,16 @@ class ChargerPlanPipeline:
                 layer,
                 at,
             )
+            conditions = {
+                "zone": zone,
+                "limit": int(limit),
+                "user_id": user_id or "",
+                "history": [
+                    {"text": d.crn_text, "at": d.crn_at}
+                    for d in (crn_parse_directive(h) for h in (history or ()))
+                    if d.crn_text
+                ],
+            }
             slip = self.crn_audit.issue_crn_receipt(
                 parsed,
                 visibility,
@@ -97,6 +108,7 @@ class ChargerPlanPipeline:
                 bundle.crn_tel_gen,
                 at,
                 export_receipt_path,
+                crn_conditions=conditions,
             )
             plan_data = plan.serialize_crn_plan()
             return {

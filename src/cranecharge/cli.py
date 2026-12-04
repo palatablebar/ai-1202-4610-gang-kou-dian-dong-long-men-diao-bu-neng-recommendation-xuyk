@@ -64,7 +64,12 @@ def build_crn_parser() -> argparse.ArgumentParser:
     p_query.add_argument("--user-id", default=None, help="访问授权用户标识")
     p_query.add_argument("--subject-id", default="", help="实验分流主体标识")
     p_query.add_argument("--layer", default="", help="互斥实验层名")
-    p_query.add_argument("--history", action="append", default=[], help="多轮会话历史上下文（可多次传入）")
+    p_query.add_argument(
+        "--history",
+        action="append",
+        default=[],
+        help="历史调度指令（可多次传入；支持 '2026-12-02T09:00:00Z|指令文本' 携带指令时刻，晚于查询时刻的指令不参与简称消歧；设备变更后旧指令条件不再继承）",
+    )
     p_query.add_argument("--export-receipt", default=None, help="原子导出回执 JSON 文件路径")
 
     p_dirty = sub.add_parser("demo-dirty", help="演练脏查询退化、零结果轨迹与坏行隔离暂存")

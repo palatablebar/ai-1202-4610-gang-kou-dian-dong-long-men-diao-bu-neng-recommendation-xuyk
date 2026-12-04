@@ -1,11 +1,19 @@
 import sqlite3
 from typing import Any, Dict, List, Optional, Sequence
 
-from cranecharge.yard_query.contracts import ChargeBayParsedQuery, ChargeBayTermRule
+from cranecharge.yard_query.contracts import (
+    ChargeBayAliasAmbiguity,
+    ChargeBayParsedQuery,
+    ChargeBayTermRule,
+)
 from cranecharge.yard_query.bay_terms import (
     crn_build_equivalence_classes,
+    crn_collect_ambiguous_sources,
+    crn_collect_context_terms,
+    crn_detect_device_keys,
     crn_detect_rule_overlaps,
-    crn_merge_dialog_context,
+    crn_parse_directive,
+    crn_project_nfkc_offsets,
     crn_rewrite_with_spans,
     crn_select_best_rules,
 )
@@ -80,15 +88,24 @@ class ChargeBayLexiconService:
         self,
         charger_query: str,
         crn_at: str,
-        crn_history: Optional[Sequence[str]] = None,
+        crn_history: Optional[Sequence[Any]] = None,
     ) -> ChargeBayParsedQuery:
         crn_rules = self.list_crn_rules()
         crn_amap = crn_select_best_rules(crn_rules, crn_at)
         crn_ntxt, crn_rtxt, crn_sp, crn_exp = crn_rewrite_with_spans(charger_query, crn_amap)
-        crn_carry = crn_merge_dialog_context(crn_exp, list(crn_history or ()))
-        for crn_ct in crn_carry:
+        crn_directives = [crn_parse_directive(h) for h in (crn_history or ())]
+        crn_devices = crn_detect_device_keys(charger_query)
+        crn_extra, crn_used, crn_trace = crn_collect_context_terms(
+            crn_directives,
+            crn_amap,
+            crn_exp,
+            crn_at,
+            crn_devices,
+        )
+        for crn_ct in crn_extra:
             if crn_ct not in crn_exp:
                 crn_exp.append(crn_ct)
+        crn_ambig = self._crn_match_ambiguities(crn_rules, crn_sp, crn_at)
         crn_eq = crn_build_equivalence_classes(crn_rules)
         crn_ovs = crn_detect_rule_overlaps(crn_rules)
         return ChargeBayParsedQuery(
@@ -100,5 +117,41 @@ class ChargeBayLexiconService:
             crn_terms=tuple(crn_exp),
             crn_equiv_map=crn_eq,
             crn_overlaps=tuple(crn_ovs),
-            crn_carryover=crn_carry,
+            crn_carryover=tuple(crn_used),
+            crn_ambig=tuple(crn_ambig),
+            crn_devices=crn_devices,
+            crn_ctx_trace=tuple(crn_trace),
         )
+
+    @staticmethod
+    def _crn_match_ambiguities(
+        crn_rules: List[ChargeBayTermRule],
+        crn_spans: Sequence[Any],
+        crn_at: str,
+    ) -> List[ChargeBayAliasAmbiguity]:
+        """把查询中实际命中的多解简称与其全部生效解释关联起来。"""
+        crn_ambig_src = crn_collect_ambiguous_sources(crn_rules, crn_at)
+        if not crn_ambig_src:
+            return []
+        crn_by_id = {r.crn_rule_id: r for r in crn_rules}
+        crn_seen: set[str] = set()
+        crn_out: List[ChargeBayAliasAmbiguity] = []
+        for crn_span in crn_spans:
+            if not crn_span.crn_rule_id:
+                continue
+            crn_rule = crn_by_id.get(crn_span.crn_rule_id)
+            if crn_rule is None:
+                continue
+            _, crn_src_norm, _ = crn_project_nfkc_offsets(crn_rule.crn_alias_src)
+            crn_key = crn_src_norm.strip()
+            if crn_key and crn_key in crn_ambig_src and crn_key not in crn_seen:
+                crn_seen.add(crn_key)
+                crn_out.append(
+                    ChargeBayAliasAmbiguity(
+                        crn_alias=crn_key,
+                        crn_matched=crn_span.crn_normalized,
+                        crn_surface=crn_span.crn_surface,
+                        crn_readings=crn_ambig_src[crn_key],
+                    )
+                )
+        return crn_out

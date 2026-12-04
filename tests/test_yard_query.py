@@ -107,5 +107,60 @@ class TestChargeBayLexicon(unittest.TestCase):
             )
 
 
+    def test_device_switch_blocks_carryover(self) -> None:
+        """TRAP-61: 当前查询与历史指令设备不相交时，旧指令的充电条件不得继承。"""
+        parsed = self.svc.parse_crn_request(
+            "岸桥补能位",
+            "2026-12-02T10:00:00Z",
+            ["轮胎吊快充位 换班"],
+        )
+        self.assertEqual(parsed.crn_carryover, ())
+        self.assertNotIn("换班", parsed.crn_terms)
+        self.assertIn("crn:ctx_skip_device_mismatch", parsed.crn_ctx_trace)
+
+        same_dev = self.svc.parse_crn_request(
+            "轮胎吊备用位",
+            "2026-12-02T10:00:00Z",
+            ["轮胎吊快充位 换班"],
+        )
+        self.assertIn("换班", same_dev.crn_terms)
+        self.assertTrue(len(same_dev.crn_carryover) >= 1)
+
+    def test_future_directive_excluded_from_disambiguation(self) -> None:
+        """TRAP-63: 晚于查询时刻的指令不参与简称消歧；不晚于查询时刻的指令正常继承。"""
+        parsed = self.svc.parse_crn_request(
+            "确认细则",
+            "2026-12-02T10:00:00Z",
+            ["2026-12-02T11:00:00Z|谷电换班桩"],
+        )
+        self.assertEqual(parsed.crn_carryover, ())
+        self.assertTrue(any(t.startswith("crn:ctx_skip_future_directive") for t in parsed.crn_ctx_trace))
+
+        earlier = self.svc.parse_crn_request(
+            "确认细则",
+            "2026-12-02T10:00:00Z",
+            ["2026-12-02T09:00:00Z|谷电换班桩"],
+        )
+        self.assertIn("谷段错峰双枪补能位", earlier.crn_terms)
+
+        dict_form = self.svc.parse_crn_request(
+            "确认细则",
+            "2026-12-02T10:00:00Z",
+            [{"text": "谷电换班桩", "at": "2026-12-02T10:30:00Z"}],
+        )
+        self.assertEqual(dict_form.crn_carryover, ())
+
+    def test_ambiguous_alias_recorded_with_all_readings(self) -> None:
+        """TRAP-67: 查询命中的多解简称应记录全部生效解释（按优先级排序）。"""
+        parsed = self.svc.parse_crn_request("轮胎吊快充位 换班", "2026-12-02T10:00:00Z")
+        self.assertEqual(len(parsed.crn_ambig), 1)
+        amb = parsed.crn_ambig[0]
+        self.assertEqual(amb.crn_alias, "轮胎吊快充位")
+        self.assertEqual(len(amb.crn_readings), 2)
+        self.assertEqual(amb.crn_readings[0], "电动rtg龙门吊直流快充桩")
+        data = parsed.serialize_crn_query()
+        self.assertEqual(len(data["ambiguities"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

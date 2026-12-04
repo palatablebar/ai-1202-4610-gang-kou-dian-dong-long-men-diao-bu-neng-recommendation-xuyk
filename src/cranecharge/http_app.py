@@ -182,7 +182,9 @@ class ChargeBayRequestHandler(BaseHTTPRequestHandler):
         try:
             if route == "/api/v1/chargers":
                 hist_raw = body.get("history")
-                hist_list: Optional[List[str]] = [str(x) for x in hist_raw] if isinstance(hist_raw, list) else None
+                hist_list: Optional[List[Any]] = (
+                    [x if isinstance(x, dict) else str(x) for x in hist_raw] if isinstance(hist_raw, list) else None
+                )
                 res = self._pipe.execute_crn_query(
                     query_text=str(body.get("query", body.get("text", ""))),
                     at=at,

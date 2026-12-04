@@ -44,7 +44,14 @@ class TestChargeBayAudit(unittest.TestCase):
         bundle = self.tel.resolve_crn_bundle(items, "2026-12-02T10:00:00Z")
         plan = self.ranker.rank_crn_candidates(rec, items, bundle, 5, "subj-audit", "layer_a", "2026-12-02T10:00:00Z")
         return self.svc.issue_crn_receipt(
-            parsed, vis, plan, self.cat.current_crn_cat_gen(), bundle.crn_tel_gen, "2026-12-02T10:00:00Z", export_path
+            parsed,
+            vis,
+            plan,
+            self.cat.current_crn_cat_gen(),
+            bundle.crn_tel_gen,
+            "2026-12-02T10:00:00Z",
+            export_path,
+            crn_conditions={"zone": "B2箱区", "limit": 5, "user_id": "", "history": []},
         )
 
     def test_atomic_receipt_export_and_reload(self) -> None:
@@ -62,9 +69,10 @@ class TestChargeBayAudit(unittest.TestCase):
         finally:
             reopened.close()
 
-    def test_stale_receipt_rejected_after_mutation(self) -> None:
-        """TRAP-35: 上游词典变更推进世代后，沿用旧回执提交反馈立即触发陈旧异常。"""
+    def test_lexicon_mutation_invalidates_only_when_dispatch_set_changes(self) -> None:
+        """TRAP-35: 词典更新仅令可派桩位集合有变的旧回执失效；无关词条推进世代后回执仍有效。"""
         slip = self._issue_sample()
+        # 与签发查询无关的词条：可派集合不变，回执经重估后仍有效。
         self.lex.upsert_crn_rule(
             {
                 "rule_id": "L-MUT-01",
@@ -77,11 +85,43 @@ class TestChargeBayAudit(unittest.TestCase):
             },
             "2026-12-02T10:30:00Z",
         )
-        chk = self.svc.verify_crn_receipt(slip.crn_receipt_id)
-        self.assertFalse(chk.crn_valid)
-        self.assertIn("lexicon", chk.crn_mismatched)
+        chk_ok = self.svc.verify_crn_receipt(slip.crn_receipt_id)
+        self.assertTrue(chk_ok.crn_valid)
+        self.assertTrue(chk_ok.crn_lex_revalidated)
+        res = self.svc.submit_crn_feedback(slip.crn_receipt_id, "revalidated-ok", "2026-12-02T10:35:00Z")
+        self.assertTrue(res["accepted"])
+
+        # 让“换班”也变成多解简称且某解释下无桩可用：交集为空，可派集合改变，旧回执立即失效。
+        self.lex.upsert_crn_rule(
+            {
+                "rule_id": "L-MUT-02",
+                "source": "换班",
+                "canonical": "空港加油车航空煤油栓",
+                "priority": 30,
+                "equiv_group": "grp-mut",
+                "eff_start": "2026-01-01T00:00:00Z",
+                "eff_end": "2027-01-01T00:00:00Z",
+            },
+            "2026-12-02T10:40:00Z",
+        )
+        self.lex.upsert_crn_rule(
+            {
+                "rule_id": "L-MUT-03",
+                "source": "换班",
+                "canonical": "岸电辅助低功率插座",
+                "priority": 20,
+                "equiv_group": "grp-mut",
+                "eff_start": "2026-01-01T00:00:00Z",
+                "eff_end": "2027-01-01T00:00:00Z",
+            },
+            "2026-12-02T10:41:00Z",
+        )
+        chk_bad = self.svc.verify_crn_receipt(slip.crn_receipt_id)
+        self.assertFalse(chk_bad.crn_valid)
+        self.assertEqual(chk_bad.crn_block_reason, "CRN_STALE_LEXICON_DRIFT")
+        self.assertIn("lexicon", chk_bad.crn_mismatched)
         with self.assertRaises(ChargeBayStaleReceiptError):
-            self.svc.submit_crn_feedback(slip.crn_receipt_id, "stale-note", "2026-12-02T10:35:00Z")
+            self.svc.submit_crn_feedback(slip.crn_receipt_id, "stale-note", "2026-12-02T10:45:00Z")
 
     def test_edition_vector_propagation(self) -> None:
         """TRAP-53: 限制项更新推进 restriction 世代并反映在四维版本向量中。"""

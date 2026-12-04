@@ -28,6 +28,7 @@ class ShiftVoucher:
     crn_edition_digest: str
     crn_item_ids: Tuple[str, ...] = field(default_factory=tuple)
     crn_feedback_cnt: int = 0
+    crn_conditions: Dict[str, Any] = field(default_factory=dict)
 
     def serialize_crn_receipt(self) -> Dict[str, Any]:
         return {
@@ -39,6 +40,7 @@ class ShiftVoucher:
             "edition_digest": self.crn_edition_digest,
             "item_ids": list(self.crn_item_ids),
             "feedback_count": self.crn_feedback_cnt,
+            "query_conditions": dict(self.crn_conditions),
         }
 
 
@@ -50,6 +52,7 @@ class ChargeBayReceiptCheck:
     crn_mismatched: Tuple[str, ...] = field(default_factory=tuple)
     crn_bound_ed: Dict[str, int] = field(default_factory=dict)
     crn_live_ed: Dict[str, int] = field(default_factory=dict)
+    crn_lex_revalidated: bool = False
 
     def serialize_crn_check(self) -> Dict[str, Any]:
         return {
@@ -59,4 +62,5 @@ class ChargeBayReceiptCheck:
             "mismatched_slots": list(self.crn_mismatched),
             "bound_editions": dict(self.crn_bound_ed),
             "live_editions": dict(self.crn_live_ed),
+            "lexicon_revalidated": self.crn_lex_revalidated,
         }

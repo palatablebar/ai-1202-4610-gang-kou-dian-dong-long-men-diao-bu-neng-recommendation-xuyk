@@ -63,6 +63,35 @@ class ChargeBayOverlapWarning:
 
 
 @dataclass(frozen=True)
+class ChargeBayContextDirective:
+    """一条历史调度指令：文本 + 可选的指令时刻（空串表示无时间戳，始终可参与消歧）。"""
+
+    crn_text: str
+    crn_at: str = ""
+
+    def serialize_crn_directive(self) -> Dict[str, Any]:
+        return {"text": self.crn_text, "at": self.crn_at}
+
+
+@dataclass(frozen=True)
+class ChargeBayAliasAmbiguity:
+    """查询中命中、且在查询时刻仍有多种规范解释的堆场简称。"""
+
+    crn_alias: str
+    crn_matched: str
+    crn_surface: str
+    crn_readings: Tuple[str, ...] = field(default_factory=tuple)
+
+    def serialize_crn_ambiguity(self) -> Dict[str, Any]:
+        return {
+            "alias": self.crn_alias,
+            "matched_token": self.crn_matched,
+            "surface": self.crn_surface,
+            "readings": list(self.crn_readings),
+        }
+
+
+@dataclass(frozen=True)
 class ChargeBayParsedQuery:
     charger_query: str
     crn_norm_query: str
@@ -73,6 +102,9 @@ class ChargeBayParsedQuery:
     crn_equiv_map: Dict[str, Tuple[str, ...]] = field(default_factory=dict)
     crn_overlaps: Tuple[ChargeBayOverlapWarning, ...] = field(default_factory=tuple)
     crn_carryover: Tuple[str, ...] = field(default_factory=tuple)
+    crn_ambig: Tuple[ChargeBayAliasAmbiguity, ...] = field(default_factory=tuple)
+    crn_devices: Tuple[str, ...] = field(default_factory=tuple)
+    crn_ctx_trace: Tuple[str, ...] = field(default_factory=tuple)
 
     def serialize_crn_query(self) -> Dict[str, Any]:
         return {
@@ -85,4 +117,7 @@ class ChargeBayParsedQuery:
             "equivalence_classes": {k: list(v) for k, v in self.crn_equiv_map.items()},
             "overlaps": [ow.serialize_crn_overlap() for ow in self.crn_overlaps],
             "context_carryover": list(self.crn_carryover),
+            "ambiguities": [am.serialize_crn_ambiguity() for am in self.crn_ambig],
+            "device_keys": list(self.crn_devices),
+            "context_trace": list(self.crn_ctx_trace),
         }

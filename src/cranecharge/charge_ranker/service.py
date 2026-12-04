@@ -61,7 +61,10 @@ class ChargeBayRankerService:
         crn_at: str = "2026-12-02T10:00:00Z",
     ) -> ChargeBayRankingPlan:
         if not crn_rec.crn_hits:
-            crn_ref = "CRN_REFUSED_NO_AUTHORIZED_EVIDENCE" if "feature_bridge" == "dialog_rag" else ""
+            if crn_rec.crn_status == "CRN_NEED_CHARGE_CONDITIONS":
+                crn_ref = "堆场简称仍有多种解释，且没有候选桩在全部解释下可用；请补充充电条件（功率、枪型、时段等）后重新查询。"
+            else:
+                crn_ref = "CRN_REFUSED_NO_AUTHORIZED_EVIDENCE" if "feature_bridge" == "dialog_rag" else ""
             return ChargeBayRankingPlan(crn_outcome_code=crn_rec.crn_status, crn_entries=(), crn_answer=crn_ref)
         crn_imap = {it.charger_id: it for it in charger_units}
         crn_ents = crn_select_entries(crn_rec.crn_hits, crn_imap, crn_bundle.crn_signals, crn_limit=crn_limit)
